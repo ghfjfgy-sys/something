@@ -31,20 +31,20 @@ jobs:
           KEYSTORE="$RUNNER_TEMP/temporary-release.jks"
           STORE_PASS="$(openssl rand -hex 24)"
           KEY_ALIAS="temporary-release"
-          keytool -genkeypair \\
-            -keystore "$KEYSTORE" \\
-            -storepass "$STORE_PASS" \\
-            -keypass "$STORE_PASS" \\
-            -alias "$KEY_ALIAS" \\
-            -keyalg RSA -keysize 2048 -validity 1 \\
+          keytool -genkeypair \
+            -keystore "$KEYSTORE" \
+            -storepass "$STORE_PASS" \
+            -keypass "$STORE_PASS" \
+            -alias "$KEY_ALIAS" \
+            -keyalg RSA -keysize 2048 -validity 1 \
             -dname "CN=Temporary Release, OU=CI, O=GitHub Actions, L=NA, ST=NA, C=US"
           APK="app/build/outputs/apk/release/app-release.apk"
           SIGNED_APK="app/build/outputs/apk/release/RootMyGalaxy-release-signed.apk"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \\
-            --ks "$KEYSTORE" \\
-            --ks-key-alias "$KEY_ALIAS" \\
-            --ks-pass "pass:$STORE_PASS" \\
-            --key-pass "pass:$STORE_PASS" \\
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$STORE_PASS" \
+            --key-pass "pass:$STORE_PASS" \
             --out "$SIGNED_APK" "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$SIGNED_APK"
           rm -f "$KEYSTORE"
