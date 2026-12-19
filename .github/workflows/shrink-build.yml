@@ -16,16 +16,41 @@ jobs:
           java-version: '21'
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-36 cmake;3.22.1'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 cmake;3.22.1'
           accept-android-sdk-licenses: true
       - uses: nttld/setup-ndk@v1
         with:
           ndk-version: r28
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew assembleRelease --no-daemon
+      - name: Build minified Release APK
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Create temporary signing key and sign APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$RUNNER_TEMP/temporary-release.jks"
+          STORE_PASS="$(openssl rand -hex 24)"
+          KEY_ALIAS="temporary-release"
+          keytool -genkeypair \\
+            -keystore "$KEYSTORE" \\
+            -storepass "$STORE_PASS" \\
+            -keypass "$STORE_PASS" \\
+            -alias "$KEY_ALIAS" \\
+            -keyalg RSA -keysize 2048 -validity 1 \\
+            -dname "CN=Temporary Release, OU=CI, O=GitHub Actions, L=NA, ST=NA, C=US"
+          APK="app/build/outputs/apk/release/app-release.apk"
+          SIGNED_APK="app/build/outputs/apk/release/RootMyGalaxy-release-signed.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \\
+            --ks "$KEYSTORE" \\
+            --ks-key-alias "$KEY_ALIAS" \\
+            --ks-pass "pass:$STORE_PASS" \\
+            --key-pass "pass:$STORE_PASS" \\
+            --out "$SIGNED_APK" "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$SIGNED_APK"
+          rm -f "$KEYSTORE"
       - uses: actions/upload-artifact@v4
         with:
-          name: RootMyGalaxy-shrunk-release
-          path: app/build/outputs/apk/release/*.apk
+          name: RootMyGalaxy-shrunk-signed-release
+          path: app/build/outputs/apk/release/RootMyGalaxy-release-signed.apk
           if-no-files-found: error
           retention-days: 14
